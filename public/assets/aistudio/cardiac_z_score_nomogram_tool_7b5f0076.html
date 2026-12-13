@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daubeney Cardiac Z-Score Calculator</title>
+<style>
+  :root{
+    --ink:#152029;--ink-soft:#3d4c56;--paper:#f3f6f6;--card:#fff;--line:#d7e0e1;
+    --teal:#2c7c8c;--teal-deep:#1d5a67;--teal-tint:#e7f2f3;--warm:#b06a3b;--cool:#4a6f8a;
+    --shadow:0 1px 2px rgba(21,32,41,.06),0 8px 24px rgba(21,32,41,.06);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.5;font-size:15px}
+  .wrap{max-width:1140px;margin:0 auto;padding:28px 20px 72px}
+  .num{font-variant-numeric:tabular-nums;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+  .eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--teal-deep);font-weight:700}
+  h1{font-size:26px;line-height:1.15;margin:2px 0 0;font-weight:750;letter-spacing:-.01em}
+  h1 span{color:var(--teal-deep)}
+  .sub{color:var(--ink-soft);font-size:13.5px;max-width:74ch}
+
+  .method{margin:18px 0 24px;background:var(--teal-tint);border:1px solid #bfdde1;border-radius:10px;padding:13px 15px;font-size:12.5px;color:var(--teal-deep)}
+  .method b{color:var(--teal-deep)}
+  .method .eq{font-family:ui-monospace,monospace;font-size:12px;background:#fff;border:1px solid #cfe4e6;border-radius:6px;padding:2px 7px;display:inline-block;margin:2px 0;color:var(--ink)}
+  .method .cite{color:#5a7a80;font-size:11.5px;margin-top:6px;display:block}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+  .inputs{padding:18px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px;align-items:end;margin-bottom:22px}
+  .field{display:flex;flex-direction:column;gap:6px}
+  .field label{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-soft)}
+  .field input,.field select{font:inherit;font-variant-numeric:tabular-nums;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#fbfdfd;color:var(--ink);width:100%}
+  .field input:focus,.field select:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--teal)}
+  .field input:disabled{background:#eef2f2;color:#8a979c}
+  .bsa-out{background:var(--teal-deep);color:#fff;border-radius:10px;padding:10px 14px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+  .bsa-out .k{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;opacity:.85}
+  .bsa-out .v{font-size:22px;font-weight:750}
+  .toggle{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-soft);margin-top:-4px}
+  .toggle input{width:16px;height:16px;accent-color:var(--teal)}
+  .flag{grid-column:1/-1;font-size:12px;color:var(--warm);font-weight:600;display:none}
+
+  .section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:26px 2px 10px}
+  .section-head h2{font-size:15px;font-weight:750;margin:0;letter-spacing:-.01em}
+  .section-head .hint{font-size:12px;color:var(--ink-soft)}
+
+  .grid-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:var(--shadow)}
+  table{border-collapse:collapse;width:100%;min-width:760px}
+  thead th{position:sticky;top:0;background:#f0f5f5;font-size:11.5px;letter-spacing:.03em;text-transform:uppercase;color:var(--ink-soft);font-weight:700;padding:11px 10px;text-align:center;border-bottom:1px solid var(--line)}
+  thead th.param{text-align:left;min-width:230px}
+  .zh{font-family:ui-monospace,monospace;font-size:13px;color:var(--ink);text-transform:none}
+  .zh small{display:block;font-size:9.5px;color:#8a979c;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+  tbody td{padding:10px;text-align:center;border-bottom:1px solid #eaf0f0;font-variant-numeric:tabular-nums}
+  tbody tr:last-child td{border-bottom:none}
+  tbody td.param{text-align:left;font-weight:600;font-size:13.5px}
+  tbody td.param small{display:block;font-weight:500;color:#8a979c;font-size:11px}
+  .group-row td{background:#eef3f3;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--teal-deep);padding:7px 10px;text-align:left}
+  td.mean{background:var(--teal-tint);font-weight:750;color:var(--teal-deep)}
+  th.mean{background:#dcecee;color:var(--teal-deep)}
+  .bound{box-shadow:inset 2px 0 0 #c7d6d8}
+  td .mm{font-size:14.5px}
+  tr.bonus td.param{color:var(--ink-soft)}
+  tr.bonus td.param small{color:#b09154}
+
+  .reverse{display:grid;grid-template-columns:1.4fr 1fr auto;gap:14px;align-items:end;padding:18px}
+  .zbadge{border-radius:10px;padding:10px 16px;text-align:center;min-width:130px;font-weight:750}
+  .zbadge .k{font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;opacity:.8}
+  .zbadge .v{font-size:22px;font-variant-numeric:tabular-nums}
+  .z-norm{background:var(--teal-tint);color:var(--teal-deep)}
+  .z-low{background:#e7eef4;color:var(--cool)}
+  .z-high{background:#f6ebe1;color:var(--warm)}
+
+  details.ref{margin-top:26px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:var(--shadow);overflow:hidden}
+  details.ref>summary{cursor:pointer;padding:14px 18px;font-weight:700;font-size:13.5px;list-style:none;display:flex;align-items:center;gap:8px}
+  details.ref>summary::-webkit-details-marker{display:none}
+  details.ref>summary .chev{transition:transform .2s;color:var(--teal)}
+  details.ref[open]>summary .chev{transform:rotate(90deg)}
+  .ref-body{padding:0 18px 18px;overflow-x:auto}
+  .ref-table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:560px}
+  .ref-table th{text-align:right;padding:8px;color:var(--ink-soft);font-size:11px;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--line)}
+  .ref-table th:first-child{text-align:left}
+  .ref-table td{padding:6px 8px;border-bottom:1px solid #eef2f2;text-align:right;font-variant-numeric:tabular-nums;font-family:ui-monospace,monospace}
+  .ref-table td:first-child{text-align:left;font-family:inherit}
+  .ref-note{font-size:11.5px;color:var(--ink-soft);margin:12px 0 0}
+
+  footer{margin-top:30px;font-size:11.5px;color:#8a979c;line-height:1.6}
+  footer code{background:#e9eeee;padding:1px 5px;border-radius:5px;font-size:11px}
+
+  @media (max-width:760px){.inputs{grid-template-columns:repeat(2,1fr)}.reverse{grid-template-columns:1fr}h1{font-size:22px}}
+  @media print{body{background:#fff}.method,details.ref,.reverse-wrap,.toggle,footer .noprint{display:none!important}.panel,.grid-scroll{box-shadow:none;border:1px solid #ccc}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Daubeney regression · log-normal BSA model</div>
+    <h1>Cardiac structure <span>z-score</span> calculator</h1>
+    <p class="sub">Weight and height give BSA (Du&nbsp;Bois); each structure's diameter at z&nbsp;=&nbsp;&minus;3 to&nbsp;+3 is computed directly from the published Daubeney coefficients. Add a measurement below to obtain its z-score.</p>
+  </header>
+
+  <div class="method">
+    <b>Method (exact, from source).</b>
+    <span class="eq">Ln(mean, cm) = intercept + slope · Ln(BSA)</span> &nbsp;→&nbsp;
+    <span class="eq">diameter(z) = mean · e<sup>(z · SD)</sup></span>, converted to mm.
+    Because the fit is log-normal, the z-bands are <b>asymmetric in mm</b> (upper gaps wider than lower). The reverse lookup uses <span class="eq">z = [Ln(measured) − Ln(mean)] / SD</span>.
+    <span class="cite">Coefficients: Daubeney et&nbsp;al., Table 1D-2 (Ln model; SD is the log-domain root-mean-square error). RV–pulmonic junction is included from the same table but is not among your ten nomogram figures.</span>
+  </div>
+
+  <!-- INPUTS -->
+  <div class="panel inputs">
+    <div class="field">
+      <label for="wt">Weight (kg)</label>
+      <input id="wt" type="number" step="0.1" min="0" placeholder="e.g. 12.5" value="12.5">
+    </div>
+    <div class="field">
+      <label for="ht">Height (cm)</label>
+      <input id="ht" type="number" step="0.1" min="0" placeholder="e.g. 88" value="88">
+    </div>
+    <div class="field">
+      <label for="bsaManual">BSA (m&sup2;) — manual</label>
+      <input id="bsaManual" type="number" step="0.01" min="0" placeholder="override" disabled>
+    </div>
+    <div class="bsa-out">
+      <span class="k">BSA · Du Bois</span>
+      <span class="v num" id="bsaVal">—</span>
+    </div>
+    <label class="toggle"><input type="checkbox" id="useManual"> Enter BSA directly instead of weight &amp; height</label>
+    <div class="flag" id="extrapFlag">⚠ BSA is outside the nomogram range (≈0.1–2.0 m²); values are extrapolated.</div>
+  </div>
+
+  <!-- FORWARD TABLE -->
+  <div class="section-head">
+    <h2>Expected diameter by z-score</h2>
+    <span class="hint">mm · <span style="color:var(--teal-deep);font-weight:700">z=0</span> = predicted mean</span>
+  </div>
+  <div class="grid-scroll">
+    <table id="zTable">
+      <thead>
+        <tr>
+          <th class="param">Structure</th>
+          <th class="zh">&minus;3<small>lower</small></th>
+          <th class="zh bound">&minus;2<small>ref</small></th>
+          <th class="zh">&minus;1</th>
+          <th class="zh mean">0<small>mean</small></th>
+          <th class="zh">+1</th>
+          <th class="zh bound">+2<small>ref</small></th>
+          <th class="zh">+3<small>upper</small></th>
+        </tr>
+      </thead>
+      <tbody id="zBody"></tbody>
+    </table>
+  </div>
+
+  <!-- REVERSE -->
+  <div class="reverse-wrap">
+    <div class="section-head">
+      <h2>Measurement &rarr; z-score</h2>
+      <span class="hint">classify one observed diameter</span>
+    </div>
+    <div class="panel reverse">
+      <div class="field" style="gap:6px">
+        <label for="revParam">Structure</label>
+        <select id="revParam"></select>
+      </div>
+      <div class="field" style="gap:6px">
+        <label for="revMm">Measured diameter (mm)</label>
+        <input id="revMm" type="number" step="0.1" min="0" placeholder="e.g. 9.0">
+      </div>
+      <div id="revBadge" class="zbadge z-norm">
+        <div class="k">z-score</div>
+        <div class="v" id="revVal">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COEFFICIENT REFERENCE -->
+  <details class="ref">
+    <summary><span class="chev">▸</span> Daubeney coefficients (Table 1D-2) — reference</summary>
+    <div class="ref-body">
+      <table class="ref-table">
+        <thead><tr><th>Structure</th><th>n</th><th>Intercept</th><th>Slope</th><th>SD (log)</th><th>r</th></tr></thead>
+        <tbody id="refBody"></tbody>
+      </table>
+      <p class="ref-note">Structure dimensions modelled in cm; BSA in m². These values are used verbatim by the calculator — verify against your copy of the table before finalising.</p>
+    </div>
+  </details>
+
+  <footer>
+    <p class="noprint"><strong>Du Bois BSA:</strong> <code>0.007184 × weight<sup>0.425</sup> × height<sup>0.725</sup></code> (kg, cm).</p>
+    <p>Figure map — tricuspid valve (A), pulmonary trunk (C), right PA (D), left PA (E), mitral valve parasternal/AP (F) &amp; 4-chamber/lateral (G), LV–aortic junction = aortic root (H), sinuses of Valsalva (I), sinutubular junction (J).</p>
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // Daubeney Table 1D-2: Ln(mean_cm) = I + S*Ln(BSA); SD = log-domain RMS error.
+  const STRUCT = [
+    {group:"Right heart & pulmonary arteries", items:[
+      {id:"tv",  name:"Tricuspid valve",           note:"annulus (A)",        n:120, I:1.084,  S:0.4945, SD:0.08121, r:0.97},
+      {id:"rvpj",name:"RV–pulmonic junction",      note:"RVOT · not figured", n:105, I:0.6367, S:0.5028, SD:0.1143,  r:0.95, bonus:true},
+      {id:"pt",  name:"Pulmonary trunk",           note:"main PA (C)",        n:80,  I:0.6067, S:0.4941, SD:0.1430,  r:0.93},
+      {id:"rpa", name:"Right pulmonary artery",    note:"(D)",                n:81,  I:0.1396, S:0.5495, SD:0.1294,  r:0.95},
+      {id:"lpa", name:"Left pulmonary artery",     note:"(E)",                n:112, I:0.2024, S:0.6039, SD:0.1446,  r:0.94},
+    ]},
+    {group:"Left-sided AV valve", items:[
+      {id:"mvap",name:"Mitral valve — anteroposterior", note:"parasternal (F)", n:124, I:0.9445, S:0.5022, SD:0.09403, r:0.96},
+      {id:"mvl", name:"Mitral valve — lateral",         note:"4-chamber (G)",   n:124, I:0.9651, S:0.4658, SD:0.09167, r:0.96},
+    ]},
+    {group:"Aortic root", items:[
+      {id:"ao",  name:"Aortic root",           note:"LV–aortic junction (H)", n:122, I:0.5183, S:0.5347, SD:0.06729, r:0.98},
+      {id:"sov", name:"Sinuses of Valsalva",   note:"(I)",                    n:122, I:0.7224, S:0.5082, SD:0.07284, r:0.98},
+      {id:"stj", name:"Sinutubular junction",  note:"(J)",                    n:85,  I:0.5417, S:0.5490, SD:0.08856, r:0.98},
+    ]},
+  ];
+  const Z=[-3,-2,-1,0,1,2,3];
+  const flat=STRUCT.flatMap(g=>g.items);
+
+  // mean in cm -> mm; log-normal z-bands
+  function meanMm(it,bsa){return 10*Math.exp(it.I + it.S*Math.log(bsa));}
+  function diamMm(it,bsa,z){return meanMm(it,bsa)*Math.exp(z*it.SD);}
+  function zOf(it,bsa,mm){return (Math.log(mm/10) - (it.I + it.S*Math.log(bsa)))/it.SD;}
+
+  const q=id=>document.getElementById(id);
+  const wt=q('wt'),ht=q('ht'),bsaManual=q('bsaManual'),useManual=q('useManual'),
+        bsaVal=q('bsaVal'),extrapFlag=q('extrapFlag');
+  function currentBSA(){
+    if(useManual.checked){const v=parseFloat(bsaManual.value);return v>0?v:NaN;}
+    const w=parseFloat(wt.value),h=parseFloat(ht.value);
+    if(!(w>0&&h>0))return NaN;
+    return 0.007184*Math.pow(w,0.425)*Math.pow(h,0.725);
+  }
+  const fmt=(x,d)=>x.toFixed(d===undefined?1:d);
+
+  const zBody=q('zBody');
+  function buildTable(){
+    const bsa=currentBSA();
+    bsaVal.textContent=bsa>0?fmt(bsa,2):"—";
+    extrapFlag.style.display=(bsa>0&&(bsa<0.1||bsa>2.0))?"block":"none";
+    let html="";
+    STRUCT.forEach(g=>{
+      html+=`<tr class="group-row"><td colspan="8">${g.group}</td></tr>`;
+      g.items.forEach(it=>{
+        html+=`<tr class="${it.bonus?'bonus':''}"><td class="param">${it.name}<small>${it.note}</small></td>`;
+        Z.forEach(z=>{
+          const cls=z===0?"mean":(Math.abs(z)===2?"bound":"");
+          html+= bsa>0 ? `<td class="${cls}"><span class="mm num">${fmt(diamMm(it,bsa,z),1)}</span></td>`
+                       : `<td class="${cls}">—</td>`;
+        });
+        html+=`</tr>`;
+      });
+    });
+    zBody.innerHTML=html;
+  }
+
+  const revParam=q('revParam'),revMm=q('revMm'),revVal=q('revVal'),revBadge=q('revBadge');
+  revParam.innerHTML=flat.map(it=>`<option value="${it.id}">${it.name}${it.note?' · '+it.note.replace(/[()]/g,'').trim():''}</option>`).join("");
+  function computeReverse(){
+    const bsa=currentBSA(),it=flat.find(x=>x.id===revParam.value),mm=parseFloat(revMm.value);
+    if(!it||!(bsa>0)||!(mm>0)){revVal.textContent="—";revBadge.className="zbadge z-norm";return;}
+    const z=zOf(it,bsa,mm);
+    revVal.textContent=(z>=0?"+":"")+z.toFixed(2);
+    revBadge.className="zbadge "+(z<=-2?"z-low":(z>=2?"z-high":"z-norm"));
+  }
+
+  q('refBody').innerHTML=flat.map(it=>
+    `<tr><td>${it.name} <span style="color:#9aa7ab">${it.note}</span></td><td>${it.n}</td><td>${it.I}</td><td>${it.S}</td><td>${it.SD}</td><td>${it.r}</td></tr>`
+  ).join("");
+
+  function render(){buildTable();computeReverse();}
+  [wt,ht,bsaManual].forEach(el=>el.addEventListener('input',render));
+  useManual.addEventListener('change',()=>{
+    const m=useManual.checked;bsaManual.disabled=!m;wt.disabled=m;ht.disabled=m;
+    if(m&&!bsaManual.value){const b=0.007184*Math.pow(parseFloat(wt.value)||0,0.425)*Math.pow(parseFloat(ht.value)||0,0.725);if(b>0)bsaManual.value=b.toFixed(2);}
+    render();
+  });
+  revParam.addEventListener('change',computeReverse);
+  revMm.addEventListener('input',computeReverse);
+  render();
+})();
+</script>
+</body>
+</html>

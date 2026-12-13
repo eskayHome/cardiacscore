@@ -1,0 +1,6 @@
+{
+  "name": "Daubeney Cardiac Z-Score Calculator",
+  "description": "Browser-agent adaptive pediatric and congenital cardiac structure z-score nomogram calculator based on the Daubeney et al. (1999) log-normal BSA regression model, with interactive clinical explanations and primary literature links.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
