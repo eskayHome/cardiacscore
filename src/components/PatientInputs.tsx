@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { AlertTriangle, Minus, Plus } from 'lucide-react';
 import { BSA_RANGE, PATIENT_PRESETS } from '../data/daubeney';
 import type { LayoutProfile } from '../utils/browserAgent';
@@ -17,6 +17,7 @@ interface PatientInputsProps {
   onApplyPreset: (weightKg: number, heightCm: number) => void;
   onOpenTopic: (topicId: string) => void;
   activeLayout: LayoutProfile;
+  autoFocusOnLoad?: boolean;
 }
 
 export function PatientInputs({
@@ -32,10 +33,20 @@ export function PatientInputs({
   onApplyPreset,
   onOpenTopic,
   activeLayout,
+  autoFocusOnLoad = false,
 }: PatientInputsProps) {
+  const weightInputRef = useRef<HTMLInputElement>(null);
   const isTouchMode = activeLayout === 'mobile' || activeLayout === 'tablet';
   const isMobile = activeLayout === 'mobile';
   const isExtrapolated = bsa > 0 && (bsa < BSA_RANGE.min || bsa > BSA_RANGE.max);
+
+  useEffect(() => {
+    if (!autoFocusOnLoad || useManualBsa) return;
+    const el = weightInputRef.current;
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    el.select();
+  }, [autoFocusOnLoad, activeLayout]);
 
   const nudge = (current: string, delta: number, decimals: number, setter: (v: string) => void) => {
     const parsed = parseFloat(current);
@@ -100,14 +111,17 @@ export function PatientInputs({
               </button>
             )}
             <input
+              ref={weightInputRef}
               id="wt-input"
               type="number"
               inputMode="decimal"
               step="0.1"
               min="0"
+              autoFocus={autoFocusOnLoad && !useManualBsa}
               value={weight}
               disabled={useManualBsa}
               onChange={(e) => onWeightChange(e.target.value)}
+              onFocus={(e) => e.currentTarget.select()}
               placeholder="e.g. 12.5"
               className={`w-full font-mono tabular-nums text-[15px] px-3 ${
                 isTouchMode ? 'min-h-[44px]' : 'h-[40px]'
@@ -154,6 +168,7 @@ export function PatientInputs({
               value={height}
               disabled={useManualBsa}
               onChange={(e) => onHeightChange(e.target.value)}
+              onFocus={(e) => e.currentTarget.select()}
               placeholder="e.g. 88"
               className={`w-full font-mono tabular-nums text-[15px] px-3 ${
                 isTouchMode ? 'min-h-[44px]' : 'h-[40px]'
@@ -213,6 +228,7 @@ export function PatientInputs({
               min="0"
               value={manualBsa}
               onChange={(e) => onManualBsaChange(e.target.value)}
+              onFocus={(e) => e.currentTarget.select()}
               placeholder="BSA in m² (e.g. 0.55)"
               aria-label="Manual BSA in square meters"
               className={`w-full font-mono tabular-nums text-[15px] px-3 ${

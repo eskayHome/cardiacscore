@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   Activity,
   Calculator,
+  ChevronRight,
   LineChart,
   Monitor,
   Printer,
@@ -55,11 +56,14 @@ export default function App() {
   const [measuredMm, setMeasuredMm] = useState('');
 
   // Adaptive sub-navigation states for mobile & tablet layouts
-  const [mobileTab, setMobileTab] = useState<MobileTab>('matrix');
+  const [mobileTab, setMobileTab] = useState<MobileTab>('inputs');
   const [tabletTab, setTabletTab] = useState<TabletTab>('matrix');
 
   // Explanatory reference drawer topic
   const [activeTopicId, setActiveTopicId] = useState<string | null>(null);
+
+  // Collapsible browser-agent & layout controls (hidden by default)
+  const [showLayoutOptions, setShowLayoutOptions] = useState(false);
 
   const bsa = useMemo(() => {
     if (useManualBsa) {
@@ -263,56 +267,74 @@ export default function App() {
           </p>
         </div>
 
-        {/* Browser-Agent Adaptive Layout Bar (Workspace Toolbar — below header) */}
-        <div className="mb-5 pb-4 border-b border-[#DCE6E8] flex flex-wrap items-center justify-between gap-3 no-print">
-          <div className="text-xs text-[#485B66] flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span>
-              Browser agent:{' '}
-              <strong className="font-semibold text-[#132028]">
-                {agentInfo.browserName} on {agentInfo.osName}
-              </strong>
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>
-              Auto-matched:{' '}
-              <span className="capitalize font-medium text-[#132028]">
-                {agentInfo.detectedProfile}
-              </span>
-            </span>
-            <span aria-hidden="true">·</span>
-            <InfoLink
-              topicId="browser-agent"
-              label="How layout adapts"
-              onOpenTopic={setActiveTopicId}
-              className="text-xs font-medium"
-            />
-          </div>
-
-          {/* Interactive Layout Override Segmented Control */}
-          <div
-            role="group"
-            aria-label="Layout profile"
-            className="inline-flex items-center gap-0.5 p-1 bg-[#E8EFF0] rounded-lg"
+        {/* Collapsible Browser-Agent & Layout Options (hidden by default) */}
+        <div className="mb-5 pb-3 border-b border-[#DCE6E8] no-print">
+          <button
+            type="button"
+            onClick={() => setShowLayoutOptions((prev) => !prev)}
+            aria-expanded={showLayoutOptions}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#485B66] hover:text-[#1A5C6B] transition-colors py-1 min-h-[32px] cursor-pointer"
           >
-            {layoutOptions.map((opt) => {
-              const active = preference === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => setPreference(opt.value)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    active
-                      ? 'bg-white text-[#132028] shadow-xs'
-                      : 'text-[#485B66] hover:text-[#132028]'
-                  }`}
-                >
-                  {opt.icon}
-                  <span>{opt.label}</span>
-                </button>
-              );
-            })}
-          </div>
+            <ChevronRight
+              className={`w-3.5 h-3.5 text-[#1A5C6B] transition-transform duration-150 ${
+                showLayoutOptions ? 'rotate-90' : ''
+              }`}
+              aria-hidden="true"
+            />
+            <span>{showLayoutOptions ? 'Hide layout & browser options' : 'Layout & browser options'}</span>
+          </button>
+
+          {showLayoutOptions && (
+            <div className="mt-2.5 p-3.5 bg-white border border-[#D5E0E2] rounded-xl flex flex-wrap items-center justify-between gap-3">
+              <div className="text-xs text-[#485B66] flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span>
+                  Browser agent:{' '}
+                  <strong className="font-semibold text-[#132028]">
+                    {agentInfo.browserName} on {agentInfo.osName}
+                  </strong>
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  Auto-matched:{' '}
+                  <span className="capitalize font-medium text-[#132028]">
+                    {agentInfo.detectedProfile}
+                  </span>
+                </span>
+                <span aria-hidden="true">·</span>
+                <InfoLink
+                  topicId="browser-agent"
+                  label="How layout adapts"
+                  onOpenTopic={setActiveTopicId}
+                  className="text-xs font-medium"
+                />
+              </div>
+
+              <div
+                role="group"
+                aria-label="Layout profile"
+                className="inline-flex items-center gap-0.5 p-1 bg-[#E8EFF0] rounded-lg"
+              >
+                {layoutOptions.map((opt) => {
+                  const active = preference === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setPreference(opt.value)}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        active
+                          ? 'bg-white text-[#132028] shadow-xs'
+                          : 'text-[#485B66] hover:text-[#132028]'
+                      }`}
+                    >
+                      {opt.icon}
+                      <span>{opt.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* ============================================================
@@ -335,6 +357,7 @@ export default function App() {
                 onApplyPreset={handleApplyPreset}
                 onOpenTopic={setActiveTopicId}
                 activeLayout="desktop"
+                autoFocusOnLoad
               />
 
               <ReverseLookup
@@ -391,6 +414,7 @@ export default function App() {
                 onApplyPreset={handleApplyPreset}
                 onOpenTopic={setActiveTopicId}
                 activeLayout="tablet"
+                autoFocusOnLoad
               />
               <ReverseLookup
                 selectedStructureId={selectedStructureId}
@@ -487,20 +511,33 @@ export default function App() {
             )}
 
             {mobileTab === 'inputs' && (
-              <PatientInputs
-                weight={weight}
-                height={height}
-                manualBsa={manualBsa}
-                useManualBsa={useManualBsa}
-                bsa={bsa}
-                onWeightChange={setWeight}
-                onHeightChange={setHeight}
-                onManualBsaChange={setManualBsa}
-                onToggleManualBsa={handleToggleManualBsa}
-                onApplyPreset={handleApplyPreset}
-                onOpenTopic={setActiveTopicId}
-                activeLayout="mobile"
-              />
+              <div className="space-y-3.5">
+                <PatientInputs
+                  weight={weight}
+                  height={height}
+                  manualBsa={manualBsa}
+                  useManualBsa={useManualBsa}
+                  bsa={bsa}
+                  onWeightChange={setWeight}
+                  onHeightChange={setHeight}
+                  onManualBsaChange={setManualBsa}
+                  onToggleManualBsa={handleToggleManualBsa}
+                  onApplyPreset={handleApplyPreset}
+                  onOpenTopic={setActiveTopicId}
+                  activeLayout="mobile"
+                  autoFocusOnLoad
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileTab('matrix');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-[#1A5C6B] hover:bg-[#144A56] text-white text-sm font-semibold transition-colors cursor-pointer"
+                >
+                  View expected Z-Bands
+                </button>
+              </div>
             )}
 
             {mobileTab === 'matrix' && (
