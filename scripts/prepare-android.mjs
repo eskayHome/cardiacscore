@@ -343,7 +343,7 @@ if (
   !buildGradle.includes('signingConfigs {')
 ) {
   buildGradle = buildGradle.replace(
-    'buildTypes {',
+    /buildTypes\s*\{\s*release\s*\{/,
     `signingConfigs {
         release {
             storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))
@@ -352,11 +352,8 @@ if (
             keyPassword System.getenv("ANDROID_KEY_PASSWORD")
         }
     }
-    buildTypes {`
-  );
-  buildGradle = buildGradle.replace(
-    'release {',
-    `release {
+    buildTypes {
+        release {
             signingConfig signingConfigs.release`
   );
 }
