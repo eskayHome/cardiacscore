@@ -1,6 +1,6 @@
 {
-  "appId": "com.cardiaczscore.app",
-  "appName": "Cardiac Z Score",
+  "appId": "com.ctvscompanion.app",
+  "appName": "CTVS Companion",
   "webDir": "dist",
   "backgroundColor": "#F5F8F8",
   "android": {
