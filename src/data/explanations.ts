@@ -182,37 +182,6 @@ export const EXPLANATION_TOPICS: Record<string, ExplanationTopic> = {
     ],
   },
 
-  'browser-agent': {
-    id: 'browser-agent',
-    category: 'Adaptive Interface',
-    title: 'Browser-Agent & Ergonomic Layout Adaptation',
-    summary:
-      'This web application inspects your browser user-agent string, pointer precision (fine mouse vs. coarse touch), touch capabilities, and viewport geometry to select an ergonomic clinical layout automatically.',
-    details: [
-      'Desktop browsers (macOS, Windows, Linux with fine pointer and wide viewport) open the Split-Console Workstation: sticky anthropometric controls and reverse lookup on the left, full 8-column z-matrix and live nomogram plot on the right.',
-      'Tablet browsers (iPadOS including desktop-class Safari with touch points, Android tablets, mid-width viewports) switch to a balanced 2-column top control deck with touch-sized 44px controls and tabbed matrix/nomogram views.',
-      'Mobile phone browsers (iOS Safari, Android Chrome Mobile, narrow viewports) render one-handed bedside cards with +/- stepper buttons, expandable z-band ranges, and a compact fixed bottom navigation bar.',
-      'Use the Auto / Desktop / Tablet / Mobile selector in the workspace bar at any time to preview or lock any layout.',
-    ],
-    links: [
-      {
-        label: 'Navigator.userAgent Web API Reference',
-        source: 'MDN Web Docs',
-        url: 'https://developer.mozilla.org/en-US/docs/Web/API/Navigator/userAgent',
-      },
-      {
-        label: 'CSS Pointer Media Feature (fine vs. coarse)',
-        source: 'MDN Web Docs',
-        url: 'https://developer.mozilla.org/en-US/docs/Web/CSS/@media/pointer',
-      },
-      {
-        label: 'User-Agent Client Hints API (navigator.userAgentData)',
-        source: 'MDN Web Docs',
-        url: 'https://developer.mozilla.org/en-US/docs/Web/API/Navigator/userAgentData',
-      },
-    ],
-  },
-
   nomogram: {
     id: 'nomogram',
     category: 'Data Visualization',

@@ -1,24 +1,17 @@
 import React, { useMemo, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import {
-  Activity,
   Calculator,
-  ChevronRight,
   LineChart,
-  Monitor,
   Printer,
   SlidersHorizontal,
-  Smartphone,
   Table2,
-  Tablet,
 } from 'lucide-react';
 import {
   ALL_STRUCTURES,
   calcDuBoisBSA,
 } from './data/daubeney';
-import {
-  useBrowserAgentLayout,
-  type LayoutPreference,
-} from './utils/browserAgent';
+import { useViewportLayout } from './utils/useViewportLayout';
 import { CoefficientReference } from './components/CoefficientReference';
 import { ExplanationDrawer } from './components/ExplanationDrawer';
 import { ExternalRefLink, InfoLink } from './components/InfoLink';
@@ -43,7 +36,8 @@ const FIGURE_MAP = [
 ];
 
 export default function App() {
-  const { agentInfo, preference, setPreference, activeLayout } = useBrowserAgentLayout();
+  const activeLayout = useViewportLayout();
+  const isNativeApp = Capacitor.isNativePlatform();
 
   // Clinical calculator state (matching source defaults: 12.5 kg, 88 cm)
   const [weight, setWeight] = useState('12.5');
@@ -55,15 +49,12 @@ export default function App() {
   const [selectedStructureId, setSelectedStructureId] = useState('ao');
   const [measuredMm, setMeasuredMm] = useState('');
 
-  // Adaptive sub-navigation states for mobile & tablet layouts
+  // Adaptive sub-navigation states for mobile & tablet layouts (mobile opens on Inputs)
   const [mobileTab, setMobileTab] = useState<MobileTab>('inputs');
   const [tabletTab, setTabletTab] = useState<TabletTab>('matrix');
 
   // Explanatory reference drawer topic
   const [activeTopicId, setActiveTopicId] = useState<string | null>(null);
-
-  // Collapsible browser-agent & layout controls (hidden by default)
-  const [showLayoutOptions, setShowLayoutOptions] = useState(false);
 
   const bsa = useMemo(() => {
     if (useManualBsa) {
@@ -107,7 +98,6 @@ export default function App() {
   const handleNavJump = (section: 'nomogram' | 'lookup' | 'method' | 'coefficients') => {
     if (activeLayout === 'mobile') {
       if (section === 'nomogram') setMobileTab('matrix');
-      else if (section === 'lookup') setMobileTab('lookup');
       else setMobileTab('lookup');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
@@ -127,36 +117,32 @@ export default function App() {
     document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const layoutOptions: Array<{
-    value: LayoutPreference;
-    label: string;
-    icon: React.ReactNode;
-  }> = [
-    { value: 'auto', label: 'Auto', icon: <Activity className="w-3.5 h-3.5" /> },
-    { value: 'desktop', label: 'Desktop', icon: <Monitor className="w-3.5 h-3.5" /> },
-    { value: 'tablet', label: 'Tablet', icon: <Tablet className="w-3.5 h-3.5" /> },
-    { value: 'mobile', label: 'Mobile', icon: <Smartphone className="w-3.5 h-3.5" /> },
-  ];
-
   const isMobileLayout = activeLayout === 'mobile';
   const isTabletLayout = activeLayout === 'tablet';
   const isDesktopLayout = activeLayout === 'desktop';
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F5F8F8] text-[#132028]">
-      {/* Strict 3-Zone Top Bar Contract */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-[#D8E2E4] no-print">
+      {/* Strict 3-Zone Top Bar Contract with Android safe-area support */}
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-[#D8E2E4] pt-safe no-print">
         <div
           className={`mx-auto flex items-center justify-between gap-8 px-4 sm:px-6 ${
             isMobileLayout ? 'h-[52px] max-w-[540px]' : 'h-[60px] max-w-[1320px]'
           }`}
         >
-          {/* Zone 1: Single wordmark */}
+          {/* Zone 1: Brand mark & wordmark */}
           <a
             href="#top"
-            className="text-[16px] font-extrabold tracking-tight text-[#132028] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2.5 text-[16px] font-extrabold tracking-tight text-[#132028] whitespace-nowrap shrink-0"
           >
-            Daubeney Z-Score
+            <img
+              src="./icon.png"
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              className="w-7 h-7 rounded-lg object-cover shrink-0 bg-[#114b59]"
+            />
+            <span>Cardiac Z Score</span>
           </a>
 
           {/* Zone 2: 4 single-line navigation links */}
@@ -196,21 +182,23 @@ export default function App() {
             </nav>
           )}
 
-          {/* Zone 3: Single primary action */}
+          {/* Zone 3: Single primary action (Web print report; omitted inside native Android shell) */}
           <div className="flex items-center shrink-0">
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#1A5C6B] hover:bg-[#144A56] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[36px]"
-            >
-              <Printer className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Print Report</span>
-            </button>
+            {!isNativeApp && (
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#1A5C6B] hover:bg-[#144A56] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[36px]"
+              >
+                <Printer className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Print Report</span>
+              </button>
+            )}
           </div>
         </div>
       </header>
 
-      {/* Main Content Container adapting container geometry to activeLayout */}
+      {/* Main Content Container */}
       <main
         id="top"
         className={`flex-1 w-full mx-auto px-4 sm:px-6 ${
@@ -222,7 +210,7 @@ export default function App() {
         }`}
       >
         {/* Clinical Title & Explanatory Context */}
-        <div className={isMobileLayout ? 'mb-4' : 'mb-6'}>
+        <div className={isMobileLayout ? 'mb-5' : 'mb-7'}>
           <div className="text-xs font-medium text-[#1A5C6B] flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <InfoLink
               topicId="daubeney"
@@ -267,78 +255,8 @@ export default function App() {
           </p>
         </div>
 
-        {/* Collapsible Browser-Agent & Layout Options (hidden by default) */}
-        <div className="mb-5 pb-3 border-b border-[#DCE6E8] no-print">
-          <button
-            type="button"
-            onClick={() => setShowLayoutOptions((prev) => !prev)}
-            aria-expanded={showLayoutOptions}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#485B66] hover:text-[#1A5C6B] transition-colors py-1 min-h-[32px] cursor-pointer"
-          >
-            <ChevronRight
-              className={`w-3.5 h-3.5 text-[#1A5C6B] transition-transform duration-150 ${
-                showLayoutOptions ? 'rotate-90' : ''
-              }`}
-              aria-hidden="true"
-            />
-            <span>{showLayoutOptions ? 'Hide layout & browser options' : 'Layout & browser options'}</span>
-          </button>
-
-          {showLayoutOptions && (
-            <div className="mt-2.5 p-3.5 bg-white border border-[#D5E0E2] rounded-xl flex flex-wrap items-center justify-between gap-3">
-              <div className="text-xs text-[#485B66] flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span>
-                  Browser agent:{' '}
-                  <strong className="font-semibold text-[#132028]">
-                    {agentInfo.browserName} on {agentInfo.osName}
-                  </strong>
-                </span>
-                <span aria-hidden="true">·</span>
-                <span>
-                  Auto-matched:{' '}
-                  <span className="capitalize font-medium text-[#132028]">
-                    {agentInfo.detectedProfile}
-                  </span>
-                </span>
-                <span aria-hidden="true">·</span>
-                <InfoLink
-                  topicId="browser-agent"
-                  label="How layout adapts"
-                  onOpenTopic={setActiveTopicId}
-                  className="text-xs font-medium"
-                />
-              </div>
-
-              <div
-                role="group"
-                aria-label="Layout profile"
-                className="inline-flex items-center gap-0.5 p-1 bg-[#E8EFF0] rounded-lg"
-              >
-                {layoutOptions.map((opt) => {
-                  const active = preference === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => setPreference(opt.value)}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                        active
-                          ? 'bg-white text-[#132028] shadow-xs'
-                          : 'text-[#485B66] hover:text-[#132028]'
-                      }`}
-                    >
-                      {opt.icon}
-                      <span>{opt.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </div>
-
         {/* ============================================================
-            LAYOUT 1: DESKTOP SPLIT-CONSOLE WORKSTATION
+            LAYOUT 1: DESKTOP SPLIT-CONSOLE WORKSTATION (>= 1024px)
            ============================================================ */}
         {isDesktopLayout && (
           <div className="grid grid-cols-1 lg:grid-cols-[360px_minmax(0,1fr)] gap-6 items-start">
@@ -396,7 +314,7 @@ export default function App() {
         )}
 
         {/* ============================================================
-            LAYOUT 2: TABLET TOUCH-BALANCED WORKSPACE
+            LAYOUT 2: TABLET TOUCH-BALANCED WORKSPACE (768px - 1023px)
            ============================================================ */}
         {isTabletLayout && (
           <div className="space-y-6">
@@ -430,7 +348,7 @@ export default function App() {
             {/* Tablet Touch Tab Bar */}
             <div
               role="tablist"
-              aria-label="Tablet workspace views"
+              aria-label="Workspace views"
               className="grid grid-cols-3 gap-1 p-1 bg-[#E8EFF0] rounded-xl no-print"
             >
               {(
@@ -485,7 +403,7 @@ export default function App() {
         )}
 
         {/* ============================================================
-            LAYOUT 3: MOBILE BEDSIDE TOUCH WORKFLOW
+            LAYOUT 3: MOBILE & ANDROID PHONE WORKFLOW (< 768px)
            ============================================================ */}
         {isMobileLayout && (
           <div className="space-y-4">
@@ -619,19 +537,15 @@ export default function App() {
             <ExternalRefLink href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3487208/">
               Chubb &amp; Simpson 2012 (PMC3487208)
             </ExternalRefLink>
-            <span aria-hidden="true">·</span>
-            <ExternalRefLink href="https://developer.mozilla.org/en-US/docs/Web/API/Navigator/userAgent">
-              MDN User-Agent API
-            </ExternalRefLink>
           </div>
         </footer>
       </main>
 
-      {/* Mobile Fixed Thumb-Zone Bottom Navigation Bar (56px height -> header+nav <= 15% mobile viewport) */}
+      {/* Mobile Fixed Thumb-Zone Bottom Navigation Bar with Android safe-area support */}
       {isMobileLayout && (
         <nav
           aria-label="Mobile sections"
-          className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#D5E0E2] no-print"
+          className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#D5E0E2] pb-safe no-print"
         >
           <div className="max-w-[540px] mx-auto grid grid-cols-4 h-[56px]">
             {(
@@ -670,7 +584,6 @@ export default function App() {
         onClose={() => setActiveTopicId(null)}
         onSelectTopic={setActiveTopicId}
         activeLayout={activeLayout}
-        agentInfo={agentInfo}
       />
     </div>
   );

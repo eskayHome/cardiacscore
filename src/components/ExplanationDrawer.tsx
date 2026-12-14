@@ -1,14 +1,13 @@
 import React, { useEffect } from 'react';
 import { ExternalLink, X } from 'lucide-react';
 import { EXPLANATION_TOPICS } from '../data/explanations';
-import type { BrowserAgentInfo, LayoutProfile } from '../utils/browserAgent';
+import type { LayoutProfile } from '../utils/useViewportLayout';
 
 interface ExplanationDrawerProps {
   topicId: string | null;
   onClose: () => void;
   onSelectTopic: (topicId: string) => void;
   activeLayout: LayoutProfile;
-  agentInfo: BrowserAgentInfo;
 }
 
 const RELATED_TOPICS: Record<string, string[]> = {
@@ -18,7 +17,6 @@ const RELATED_TOPICS: Record<string, string[]> = {
   'log-normal': ['zscore', 'coefficients', 'nomogram'],
   zscore: ['log-normal', 'nomogram', 'daubeney'],
   extrapolation: ['daubeney', 'dubois'],
-  'browser-agent': ['nomogram', 'daubeney'],
   nomogram: ['log-normal', 'zscore', 'daubeney'],
   coefficients: ['log-normal', 'daubeney'],
 };
@@ -28,7 +26,6 @@ export function ExplanationDrawer({
   onClose,
   onSelectTopic,
   activeLayout,
-  agentInfo,
 }: ExplanationDrawerProps) {
   useEffect(() => {
     if (!topicId) return;
@@ -65,7 +62,7 @@ export function ExplanationDrawer({
       <div
         className={
           isMobileSheet
-            ? 'relative z-10 mt-auto w-full max-h-[84vh] bg-white border-t border-[#D5E0E2] rounded-t-2xl flex flex-col overflow-hidden'
+            ? 'relative z-10 mt-auto w-full max-h-[84vh] bg-white border-t border-[#D5E0E2] rounded-t-2xl flex flex-col overflow-hidden pb-safe'
             : 'relative z-10 h-full w-full max-w-[480px] bg-white border-l border-[#D5E0E2] flex flex-col overflow-hidden'
         }
       >
@@ -121,47 +118,6 @@ export function ExplanationDrawer({
             <div className="bg-[#EDF5F6] border border-[#C6DEE1] rounded-lg px-4 py-3 text-[13px] text-[#154A56]">
               <span className="font-semibold">Clinical note: </span>
               {topic.clinicalNote}
-            </div>
-          )}
-
-          {/* Live Browser Agent diagnostics when inspecting browser-agent topic */}
-          {topicId === 'browser-agent' && (
-            <div className="bg-[#F5F8F8] border border-[#D5E0E2] rounded-lg p-4 space-y-2">
-              <div className="text-xs font-semibold text-[#132028]">
-                Current browser environment
-              </div>
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
-                <div>
-                  <dt className="text-[#5A6E78]">Browser</dt>
-                  <dd className="font-mono text-[#132028]">{agentInfo.browserName}</dd>
-                </div>
-                <div>
-                  <dt className="text-[#5A6E78]">Operating system</dt>
-                  <dd className="font-mono text-[#132028]">{agentInfo.osName}</dd>
-                </div>
-                <div>
-                  <dt className="text-[#5A6E78]">Input modality</dt>
-                  <dd className="font-mono text-[#132028]">
-                    {agentInfo.coarsePointer
-                      ? 'Touch (coarse)'
-                      : agentInfo.isTouch
-                        ? 'Hybrid touch + pointer'
-                        : 'Mouse / fine pointer'}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[#5A6E78]">Viewport</dt>
-                  <dd className="font-mono tabular-nums text-[#132028]">
-                    {agentInfo.viewportWidth} × {agentInfo.viewportHeight} px
-                  </dd>
-                </div>
-              </dl>
-              <div className="pt-2 border-t border-[#E1E9EB]">
-                <div className="text-[11px] text-[#5A6E78] mb-0.5">Raw navigator.userAgent</div>
-                <div className="font-mono text-[11px] text-[#485B66] break-all leading-normal">
-                  {agentInfo.userAgent || 'Unavailable'}
-                </div>
-              </div>
             </div>
           )}
 

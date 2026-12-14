@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { AlertTriangle, Minus, Plus } from 'lucide-react';
 import { BSA_RANGE, PATIENT_PRESETS } from '../data/daubeney';
-import type { LayoutProfile } from '../utils/browserAgent';
+import type { LayoutProfile } from '../utils/useViewportLayout';
 import { InfoLink } from './InfoLink';
 
 interface PatientInputsProps {

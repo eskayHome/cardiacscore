@@ -6,7 +6,7 @@ import {
   calcDiameterAtZ,
   type CardiacStructure,
 } from '../data/daubeney';
-import type { LayoutProfile } from '../utils/browserAgent';
+import type { LayoutProfile } from '../utils/useViewportLayout';
 import { InfoLink } from './InfoLink';
 
 interface ZScoreMatrixProps {
